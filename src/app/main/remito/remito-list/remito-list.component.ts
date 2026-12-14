@@ -1461,8 +1461,9 @@ export class RemitoListComponent implements OnInit, OnDestroy {
       ...hr,
       estado: this.transitoID
     }
-    this._remitoService.agregarHR(this.idremito, data,this.remitocompletohr).subscribe(res => {
-      Swal.fire("Éxito agregar", "Se logró agregar el remito a la hoja de rutao", "success")
+    //this._remitoService.agregarHR(this.idremito, data,this.remitocompletohr).subscribe(res => {
+    this._remitoService.agregarHR(this.idremito, data).subscribe(res => {
+      Swal.fire("Éxito agregar", "Se logró agregar el remito a la hoja de ruta", "success")
       this.loadPage()
       this.modalService.dismissAll()
     })
