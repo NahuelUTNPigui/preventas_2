@@ -26,6 +26,8 @@ npm run build --configuration=prod
 
 ng build --configuration production // anduvo
 
+npx ng build --configuration production // anduvo
+
 
 
 ## Running unit tests

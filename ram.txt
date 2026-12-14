@@ -24,6 +24,7 @@
 
 
 # Listo
+* Observacion en tabla destinarioars
 * Imprimir factura con observacin y agregar el total al final. Sacar estado y sacar a fctua
 * Poder modificar remitos anulados. Es cuando queres modificar uno anulado pero tiene proveedo. Ver foto
 * Es molesta la doble tabla en facturacion. Columnas
