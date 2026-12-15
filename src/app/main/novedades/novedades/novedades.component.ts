@@ -11,6 +11,14 @@ export class NovedadesComponent implements OnInit {
 
   actualizaciones = [
     {
+      fecha: "14/12/2026",
+      mejoras: [
+        {item:"Exportar etiqueta en remitos"},
+        {item:"Crear hoja de ruta y entregar"},
+        {item:"Observaciones en destinatarios"},
+      ]
+    },
+    {
       fecha: "04/09/2026",
       mejoras: [
         {item:"Corrección tarifario"},
