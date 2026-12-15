@@ -381,8 +381,10 @@ export class ReporteremitosComponent implements OnInit, OnDestroy {
       ValorDeclarado: '$' + item.valorDeclarado,
       PrecioUnitario: '$' + item.precioUnitario,
       Total: '$' + item.totalViaje,
+      Etiqueta:item.etiqueta,
       FormaPago: item.expand?.cliente?.expand?.formaPago?.nombre,
       Responsable: item.expand.responsable.username,
+      
     }));
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.json_to_sheet(csvData);

@@ -55,7 +55,7 @@ export class RemitoListComponent implements OnInit, OnDestroy {
   public selectedStatus: string
   public selectedDates: string[] = ['', ''];
   public fechaEntrega = ''
-  public selectedRows = [];
+  public selectedRows: any[] = [];
   public minDate: Date = new Date();
 
   public selectedRemitos = []
@@ -70,15 +70,16 @@ export class RemitoListComponent implements OnInit, OnDestroy {
   public codigo = ''
   public remito: RemitoData = { fechaEntrega: '', proveedor: null, vehiculo: null, chofer: null, estado: null };
   public fecharara = false
+  public conEntrega = false
   //Agregar a hoja de ruta
   public idremito = ""
   public remitodatahr = { fechaEntrega: '', proveedor: null, vehiculo: null, chofer: null, estado: null };
   public remitospenhr = { nro: "", cliente: "", destinatario: "", localidad: "", fechaIngreso: "", kilos: 0, bultos: 0 }
-  public remitocompletohr:RemitoData = {} 
+  public remitocompletohr: RemitoData = {}
 
 
 
-  
+
 
   public facturarOriginal = true
   public reubicadoOriginal = false
@@ -173,7 +174,7 @@ export class RemitoListComponent implements OnInit, OnDestroy {
   }
 
 
-  filterUpdateKeyUp(event){
+  filterUpdateKeyUp(event) {
     this.searchTrigger$.next()
     //this.filterUpdate(event)
   }
@@ -307,7 +308,7 @@ export class RemitoListComponent implements OnInit, OnDestroy {
   seleccionarRemitoHR(id: string, modalAddHR) {
     this.idremito = id
     let r = this.rows.filter(res => res.id == id)[0]
-    this.remitocompletohr = {...r}
+    this.remitocompletohr = { ...r }
     this.remitospenhr = {
       nro: r.nroRemito,
       cliente: r.expand.cliente.nombre,
@@ -836,7 +837,7 @@ export class RemitoListComponent implements OnInit, OnDestroy {
     this.searchTrigger$.pipe(
       debounceTime(200),
       takeUntil(this.destroy$)
-    ).subscribe(()=>{
+    ).subscribe(() => {
       this.filterUpdate({})
     })
     flatpickr.localize(Spanish);
@@ -908,6 +909,9 @@ export class RemitoListComponent implements OnInit, OnDestroy {
   isSelected(rowId: string): boolean {
     return this.selectedRows.some(row => row.id === rowId);
   }
+  isConformed(rowId: string): boolean {
+    return this.selectedRows.some(row => row.id === rowId && row.conformada);
+  }
   changeColumna(event: any) {
     if (this.selectedOption == "") {
       this.valores = {
@@ -928,7 +932,7 @@ export class RemitoListComponent implements OnInit, OnDestroy {
     const index = this.selectedRows.findIndex(selectedRow => selectedRow.id === row.id);
 
     if (index === -1) {
-      this.selectedRows.push(row);
+      this.selectedRows.push({ ...row, conformada: false });
       this.totalHR += row.totalViaje
       this.totalKilos += row.kilos
     } else {
@@ -942,6 +946,22 @@ export class RemitoListComponent implements OnInit, OnDestroy {
       this.pagetar.size = 0
     }
   }
+  onCheckboxChangeConformed(row: any): void {
+    const index = this.selectedRows.findIndex(selectedRow => selectedRow.id === row.id);
+    
+    if (index !== -1) {
+      let rem = this.selectedRows[index]
+      if (rem.conformada) {
+        rem.conformada = false
+      }
+      else {
+        rem.conformada = true
+      }
+    }
+
+
+  }
+
   filterByStatus(estadoId: string) {
     this.page.offset = 0;
     this.totalHRLista = 0
@@ -1013,6 +1033,7 @@ export class RemitoListComponent implements OnInit, OnDestroy {
           ValorDeclarado: '$' + item.valorDeclarado,
           PrecioUnitario: '$' + item.precioUnitario,
           Total: '$' + item.totalViaje,
+          Etiqueta: item.etiqueta,
           FormaPago: item.expand?.cliente?.expand?.formaPago?.nombre,
           Responsable: item.expand?.responsable.username,
         }));
@@ -1172,6 +1193,15 @@ export class RemitoListComponent implements OnInit, OnDestroy {
   }
 
   modalOpen(modalHR) {
+    this.conEntrega = false
+    this.modalService.open(modalHR, {
+      centered: true,
+      size: 'xl',
+      windowClass: 'modal modal-primary'
+    });
+  }
+  modalOpenEntregar(modalHR) {
+    this.conEntrega = true
     this.modalService.open(modalHR, {
       centered: true,
       size: 'xl',
@@ -1221,12 +1251,12 @@ export class RemitoListComponent implements OnInit, OnDestroy {
     this._selectFormatService.getChoferesProveedor(proveedorId).subscribe((choferes) => {
       this.choferOptions = choferes;
     });
-    
-    if(this.remito.proveedor?.length>0){
-      this._remitoService.getTarifarioProveedorVigente(this.remito.proveedor,this.remito.fechaEntrega).then(res=>{
+
+    if (this.remito.proveedor?.length > 0) {
+      this._remitoService.getTarifarioProveedorVigente(this.remito.proveedor, this.remito.fechaEntrega).then(res => {
         this.tarifario = res
-      this.pagetar.count = res.length
-      this.pagetar.size = res.length
+        this.pagetar.count = res.length
+        this.pagetar.size = res.length
       })
     }
     /*
@@ -1242,10 +1272,221 @@ export class RemitoListComponent implements OnInit, OnDestroy {
     if (!valid) {
       return;
     }
-    await this.handleTransito()
+    if (this.conEntrega) {
+      await this.handleTransitoEntregar()
+    }
+    else {
+      await this.handleTransito()
+    }
+
   }
-  toggleTarifario(){
+  toggleTarifario() {
     this.verTarifarioProveedor = !this.verTarifarioProveedor
+  }
+  async handleTransitoEntregar(): Promise<void> {
+    
+    this.loading = true;
+    let errores = false;
+    const fechaHora = new Date(this.remito.fechaEntrega);
+    const fechaHoraFormateada = fechaHora.toISOString();
+    if (this.codigo.trim().length == 0) {
+      const proveedornombre = this.proveedorOptions.find(option => option.id === this.remito.proveedor)?.nombre
+      let hrid = await this._remitoService.getHRMaxId()
+      let nuevocod = hrid.maximo + 1
+
+      this.codigo = nuevocod + " - " + proveedornombre
+
+      this._remitoService.updateHRMaxId(nuevocod, hrid.id).then(res => {
+
+        this._remitoService.postHRCodigo(
+          this.codigo,
+          this.remito.proveedor,
+          this.remito.chofer,
+          this.remito.vehiculo,
+          1,
+          0,
+          0,
+          this.remito.fechaEntrega.split("T")[0],
+          "",
+          this.primeravuelta
+        ).then(async res => {
+          for (const filaSeleccionada of this.selectedRows) {
+            try {
+              let data: any = {
+                ...filaSeleccionada,
+                fechaEntrega: fechaHoraFormateada,
+                estado: this.entregadoID,
+                proveedor: this.remito.proveedor,
+                vehiculo: this.remito.vehiculo,
+                chofer: this.remito.chofer,
+                //@ts-ignore
+                hojaruta: res.id
+              }
+              if (filaSeleccionada.conformada) {
+                data.confirmado = true
+              }
+              await this._remitoService.putRemito(filaSeleccionada.id,
+                data, 'tránsito y  entrega').toPromise();
+              this.primeravuelta = true
+
+            } catch (error) {
+              errores = true;
+
+            }
+          }
+
+          this.loading = false;
+          if (!errores) {
+            this.exportarHR();
+            this.success = true;
+            this.error = '';
+            this.submitted = false;
+            this.loadPage();
+            this.selectedRows = []
+            this.codigo = ""
+            Swal.fire({
+              icon: 'success',
+              title: 'Éxito',
+              text: 'Remitos entregados exitosamente.',
+              customClass: {
+                confirmButton: 'btn btn-primary',
+                cancelButton: 'btn btn-outline-secondary'
+              },
+              onAfterClose: () => {
+                this.modalService.dismissAll();
+                this.remito.proveedor = null
+                this.remito.vehiculo = null
+                this.remito.chofer = null
+                this.remito.fechaEntrega = ''
+              }
+            });
+          } else {
+            this.codigo = ""
+            this.success = false;
+            this.error = 'No fue posible crear hoja de ruta. Hubo remitos que no se editaron';
+            Swal.fire({
+              icon: 'error',
+              title: 'Error',
+              text: this.error,
+              customClass: {
+                confirmButton: 'btn btn-primary',
+                cancelButton: 'btn btn-outline-secondary'
+              }
+            });
+          }
+          this.tarifario = []
+          this.pagetar.count = 0
+          this.pagetar.size = 0
+        }).catch(err => {
+          this.success = false;
+          this.error = 'No fue posible crear hoja de ruta, hubo un error de datos';
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: this.error,
+            customClass: {
+              confirmButton: 'btn btn-primary',
+              cancelButton: 'btn btn-outline-secondary'
+            }
+          })
+        })
+      })
+
+    }
+    else {
+
+      this._remitoService.postHRCodigo(
+        this.codigo,
+        this.remito.proveedor,
+        this.remito.chofer,
+        this.remito.vehiculo,
+        1,
+        0,
+        0,
+        this.remito.fechaEntrega.split("T")[0],
+        "",
+        this.primeravuelta
+      ).then(async res => {
+        this.codigo = ""
+        for (const filaSeleccionada of this.selectedRows) {
+          try {
+            let data: any = {
+              ...filaSeleccionada,
+              fechaEntrega: fechaHoraFormateada,
+              estado: this.entregadoID,
+              proveedor: this.remito.proveedor,
+              vehiculo: this.remito.vehiculo,
+              chofer: this.remito.chofer,
+              //@ts-ignore
+              hojaruta: res.id
+            }
+            if (filaSeleccionada.conformada) {
+              data.confirmado = true
+            }
+            await this._remitoService.putRemito(filaSeleccionada.id,
+              data, 'tránsito y  entrega').toPromise();
+            this.primeravuelta = true
+
+          } catch (error) {
+            errores = true;
+
+          }
+        }
+        this.codigo = ""
+        this.loading = false;
+        if (!errores) {
+          this.exportarHR();
+          this.success = true;
+          this.error = '';
+          this.submitted = false;
+          this.loadPage();
+          this.selectedRows = []
+          Swal.fire({
+            icon: 'success',
+            title: 'Éxito',
+            text: 'Remitos entregados  exitosamente.',
+            customClass: {
+              confirmButton: 'btn btn-primary',
+              cancelButton: 'btn btn-outline-secondary'
+            },
+            onAfterClose: () => {
+              this.modalService.dismissAll();
+              this.remito.proveedor = null
+              this.remito.vehiculo = null
+              this.remito.chofer = null
+              this.remito.fechaEntrega = ''
+            }
+          });
+        } else {
+          this.success = false;
+          this.error = 'No fue posible crear hoja de ruta. Hubo remitos que no se editaron';
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: this.error,
+            customClass: {
+              confirmButton: 'btn btn-primary',
+              cancelButton: 'btn btn-outline-secondary'
+            }
+          });
+        }
+        this.tarifario = []
+        this.pagetar.count = 0
+        this.pagetar.size = 0
+      }).catch(err => {
+        this.success = false;
+        this.error = 'No fue posible crear hoja de ruta, hubo un error de datos';
+        Swal.fire({
+          icon: 'error',
+          title: 'Error',
+          text: this.error,
+          customClass: {
+            confirmButton: 'btn btn-primary',
+            cancelButton: 'btn btn-outline-secondary'
+          }
+        })
+      })
+    }
   }
   async handleTransito(): Promise<void> {
     this.loading = true;
@@ -1256,11 +1497,11 @@ export class RemitoListComponent implements OnInit, OnDestroy {
       const proveedornombre = this.proveedorOptions.find(option => option.id === this.remito.proveedor)?.nombre
       let hrid = await this._remitoService.getHRMaxId()
       let nuevocod = hrid.maximo + 1
-      
+
       this.codigo = nuevocod + " - " + proveedornombre
-      
+
       this._remitoService.updateHRMaxId(nuevocod, hrid.id).then(res => {
-        
+
         this._remitoService.postHRCodigo(
           this.codigo,
           this.remito.proveedor,
@@ -1353,7 +1594,7 @@ export class RemitoListComponent implements OnInit, OnDestroy {
 
     }
     else {
-      
+
       this._remitoService.postHRCodigo(
         this.codigo,
         this.remito.proveedor,
@@ -1457,7 +1698,7 @@ export class RemitoListComponent implements OnInit, OnDestroy {
   }
   eventoAgregarHR(hr) {
     let data = {
-      
+
       ...hr,
       estado: this.transitoID
     }
@@ -1468,13 +1709,13 @@ export class RemitoListComponent implements OnInit, OnDestroy {
       this.modalService.dismissAll()
     })
   }
-  onChangeFechaEntrega(evento){
+  onChangeFechaEntrega(evento) {
     this.verifyHR()
-    if(this.remito.proveedor?.length>0){
-      this._remitoService.getTarifarioProveedorVigente(this.remito.proveedor,this.remito.fechaEntrega).then(res=>{
+    if (this.remito.proveedor?.length > 0) {
+      this._remitoService.getTarifarioProveedorVigente(this.remito.proveedor, this.remito.fechaEntrega).then(res => {
         this.tarifario = res
-      this.pagetar.count = res.length
-      this.pagetar.size = res.length
+        this.pagetar.count = res.length
+        this.pagetar.size = res.length
       })
     }
   }
@@ -1545,15 +1786,15 @@ export class RemitoListComponent implements OnInit, OnDestroy {
   toggleSecond() {
     this.secondPart = !this.secondPart
   }
-  hayImportante(){
-    let idx = this.selectedRows.findIndex(r=>r.expand?.destinatario?.importancia == 1)
+  hayImportante() {
+    let idx = this.selectedRows.findIndex(r => r.expand?.destinatario?.importancia == 1)
     return idx != -1
   }
-  anularRemito(row){
-    this._remitoService.anularRemito(row.id,"","").subscribe(res=>{
-      Swal.fire("Éxito anular","Se logró anular el remito","success")
+  anularRemito(row) {
+    this._remitoService.anularRemito(row.id, "", "").subscribe(res => {
+      Swal.fire("Éxito anular", "Se logró anular el remito", "success")
       this.page.offset = 0; // Resetear a la primera página cuando se cambia el tamaño
-    this.loadPage();
+      this.loadPage();
     })
   }
 }

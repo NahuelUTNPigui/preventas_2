@@ -215,12 +215,17 @@ export class SelectFormatService {
     let data_p = await res_p.json()
     let paginas = Math.floor(data_p.totalItems / 200) + 1
     for(let pag = 1 ; pag <= paginas; pag++){
-      let res = await fetch(`${environment.apiUrl}/api/collections/RemitenteXCliente/records?filter=(cliente ~'${id_cliente}')&perPage=200&page=${pag}&skipTotal=true`,{
+      let res = await fetch(`${environment.apiUrl}/api/collections/RemitenteXCliente/records?filter=(cliente ~'${id_cliente}')&perPage=200&page=${pag}&skipTotal=true&expand=remitente`,{
         headers: { 'Authorization': this.token }
       })
       let data = await res.json()
       rxc = rxc.concat(data.items)
     }
+    
+    remitentes = rxc.map(r=>r.expand.remitente)
+    remitentes.sort((d1:any,d2:any)=>d1.nombre<d2.nombre?-1:1)
+    return remitentes
+    /*
     for(let i = 0;i<rxc.length;i++){
       
       
@@ -236,6 +241,7 @@ export class SelectFormatService {
     }
     remitentes.sort((d1:any,d2:any)=>d1.nombre<d2.nombre?-1:1)
     return remitentes
+    */
   }
   getDestinatarios(): Observable<DestinatarioData[]> {
     return this._httpClient.get<any>(`${environment.apiUrl}/api/collections/Destinatario/records?skipTotal=true&filter=active=true&perPage=200`, {
@@ -253,12 +259,17 @@ export class SelectFormatService {
     let data_p = await res_p.json()
     let paginas = Math.floor(data_p.totalItems / 200) + 1
     for(let pag = 1 ; pag <= paginas; pag++){
-      let res = await fetch(`${environment.apiUrl}/api/collections/DestinatarioXCliente/records?filter=(cliente ~'${id_cliente}')&perPage=200&page=${pag}&skipTotal=true`,{
+      let res = await fetch(`${environment.apiUrl}/api/collections/DestinatarioXCliente/records?filter=(cliente ~'${id_cliente}')&perPage=200&page=${pag}&skipTotal=true&expand=destinatario`,{
         headers: { 'Authorization': this.token }
       })
       let data = await res.json()
       dxc = dxc.concat(data.items)
     }
+    destinatarios = dxc.map(d=>d.expand.destinatario)
+
+    destinatarios.sort((d1,d2)=>d1.nombre<d2.nombre?-1:1)
+    return  destinatarios
+    /*
     for(let i = 0;i<dxc.length;i++){
       
       
@@ -274,6 +285,7 @@ export class SelectFormatService {
     }
     destinatarios.sort((d1,d2)=>d1.nombre<d2.nombre?-1:1)
     return destinatarios
+    */
   }
   getDestinatariosCliente(id_cliente: string): Observable<DestinatarioData[]> {
     return this._httpClient.get<any>(`${environment.apiUrl}/api/collections/DestinatarioXCliente/records?skipTotal=true&expand=destinatario&fields=expand.destinatario.id,expand.destinatario.nombre&filter=cliente='${id_cliente}'&perPage=200`, {

@@ -1,6 +1,7 @@
 # Tareas
 * Terminar lo de los asientos contables
 * Error cuando calculas el total no toma en cuenta los filtros por columna en la lista de remits
+* Error los filtros customizados no se complementan con los filtros comunes
 * Ver el error del tarifario de tiberina
 * Imprimir orden de pago
 * Usuarios concurrentes para crear hojas de ruta
@@ -9,7 +10,7 @@
 * Spinning en buscar en reporte
 * Agregar hoja de ruta
 * Combinar hoja de ruta
-* Ver hja de ruta en donde
+
 * Pendiente de pago o favor de egeo
 * Editar total de orden de pago cuando edito hoja de ruta
 
@@ -17,6 +18,14 @@
 * Agregar remitentes en nuevo cliente
 * Mejorar el estado de la orden de pago
 * actualizar las hojas de ruta cuando creo las ordenes de pago en la preordenes
+* Agregar crear, hojas de rutas, entregar y conformar
+
+* No cambia siempre el estado multiple
+* Poder guardar la ubicacion y las fotos de los destinatarios
+* Agregar atajos de teclado para abrir menu de navigacion
+
+* quitar la localidad cuando dejo de elegir el destinatario
+
 
 
 
@@ -24,6 +33,9 @@
 
 
 # Listo
+* exportar la etiqueta en los remitos
+* destinarios mas rapidos
+* Ver hja de ruta en donde
 * Observacion en tabla destinarioars
 * Imprimir factura con observacin y agregar el total al final. Sacar estado y sacar a fctua
 * Poder modificar remitos anulados. Es cuando queres modificar uno anulado pero tiene proveedo. Ver foto

@@ -46,6 +46,11 @@
                   (click)="modalOpen(modalHR)">
                   Crear hoja de ruta
                 </button>
+                <button class="btn btn-primary d-flex justify-content-center m-auto w-auto"
+                  style="margin-left: 15px !important;" rippleEffect [disabled]="selectedRows.length === 0"
+                  (click)="modalOpenEntregar(modalHR)">
+                  Crear hoja de ruta y entrega
+                </button>
               </div>
               <div>
                 <a (click)="exportarXLSX()" class="btn btn-outline-secondary float-right" rippleEffect>Exportar</a>
@@ -234,8 +239,8 @@
                         (click)="modalStateOpen('Quitar de hoja de ruta',row)">
                         <i data-feather="delete" class="mr-1"></i>
                         Quitar de hoja de ruta</a>
-                      <a *ngIf="row.estado === transitoID"  ngbDropdownItem class="mr-1" routerLink="/cerrarhr/{{row.hojaruta}}" 
-                        ngbTooltip="Hoja de ruta">
+                      <a *ngIf="row.estado === transitoID" ngbDropdownItem class="mr-1"
+                        routerLink="/cerrarhr/{{row.hojaruta}}" ngbTooltip="Hoja de ruta">
                         <i data-feather="briefcase" class="mr-1"></i>
                         Ir a hoja de ruta
                       </a>
@@ -762,7 +767,7 @@
 <!-- Modal Hoja de ruta -->
 <ng-template #modalHR let-modal>
   <div class="modal-header">
-    <h5 class="modal-title" id="myModalLabel160">Hoja de ruta</h5>
+    <h5 class="modal-title" id="myModalLabel160">Hoja de ruta {{conEntrega?" y entregar ":""}}</h5>
     <button type="button" class="close" (click)="modal.dismiss('Cross click')" aria-label="Close">
       <span aria-hidden="true">&times;</span>
     </button>
@@ -877,6 +882,7 @@
               <ngx-datatable [rows]="tarifario" rowHeight="auto" class="bootstrap core-bootstrap"
                 [columnMode]="ColumnMode.force" [headerHeight]="50" [footerHeight]="50" [scrollbarH]="true"
                 [limit]="pagetar.size" [externalPaging]="true" [count]="pagetar.count" [offset]="pagetar.offset">
+
                 <ngx-datatable-column prop="precio" name="Precio" [width]="40" [sortable]="false">
                   <ng-template let-precio="value" ngx-datatable-cell-template>
                     <div>
@@ -932,6 +938,22 @@
             [columnMode]="ColumnMode.force" [headerHeight]="50" [footerHeight]="30" [scrollbarH]="true"
             [rowHeight]="'auto'">
             >
+            <ngx-datatable-column [width]="50" [sortable]="false" [canAutoResize]="false" [draggable]="false"
+              [resizeable]="false">
+
+              <ng-template ngx-datatable-cell-template let-rowIndex="row.id" let-row="row"
+                let-onCheckboxChangeFnConf="onCheckboxChangeFnConf">
+                <div class="custom-control custom-checkbox">
+                  <input type="checkbox" class="custom-control-input" [checked]="isConformed(row.id)"
+                    (change)="onCheckboxChangeConformed(row)" id="rowChkbxRefConf{{ row.id }}"
+                    [disabled]="!conEntrega" />
+                  <label class="custom-control-label" for="rowChkbxRefConf{{ row.id }}">
+                    {{""}}
+                  </label>
+
+                </div>
+              </ng-template>
+            </ngx-datatable-column>
             <ngx-datatable-column name="fecha ingreso" prop="fechaIngreso" [width]="10">
               <ng-template let-fechaIngreso="value" ngx-datatable-cell-template>
                 <div>
@@ -995,8 +1017,11 @@
           </ngx-datatable>
         </div>
         <div class="col-12 d-flex flex-sm-row flex-column mt-3 m-6 mb-2 justify-content-end">
-          <button type="submit" class="btn btn-primary mb-1 mb-sm-0 mr-0 mr-sm-1" rippleEffect>
-            Guardar
+
+          
+          <button  type="submit" class="btn btn-primary mb-1 mb-sm-0 mr-0 mr-sm-1" rippleEffect>
+            {{conEntrega?"Entregar":"Crear hoja de ruta"}}
+            
           </button>
           <button type="button" class="btn btn-outline-secondary" rippleEffect (click)="modal.dismiss('Cross click')">
             Cerrar
