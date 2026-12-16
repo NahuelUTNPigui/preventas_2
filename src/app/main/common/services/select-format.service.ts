@@ -222,10 +222,12 @@ export class SelectFormatService {
       rxc = rxc.concat(data.items)
     }
     
-    remitentes = rxc.map(r=>r.expand.remitente)
-    remitentes.sort((d1:any,d2:any)=>d1.nombre<d2.nombre?-1:1)
-    return remitentes
-    /*
+    //remitentes = rxc.map(r=>r.expand.remitente)
+    //remitentes.sort((d1:any,d2:any)=>d1.nombre<d2.nombre?-1:1)
+    console.log(remitentes)
+    console.log(rxc)
+    
+    
     for(let i = 0;i<rxc.length;i++){
       
       
@@ -241,7 +243,7 @@ export class SelectFormatService {
     }
     remitentes.sort((d1:any,d2:any)=>d1.nombre<d2.nombre?-1:1)
     return remitentes
-    */
+    
   }
   getDestinatarios(): Observable<DestinatarioData[]> {
     return this._httpClient.get<any>(`${environment.apiUrl}/api/collections/Destinatario/records?skipTotal=true&filter=active=true&perPage=200`, {
